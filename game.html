@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perang Elang Madangkara</title>
+<style>
+body{margin:0;text-align:center;font-family:Arial;background:#87ceeb}
+canvas{background:#7ec850;width:100%;max-width:800px}
+button{font-size:16px;padding:12px;margin:5px;border-radius:10px;border:none}
+</style>
+</head>
+<body>
+<h2>👑 Elang Madangkara VS Kerajaan Musuh</h2>
+<h3>Emas: <span id="emas">100</span> | Benteng Lu: <span id="hp1">500</span> | Benteng Musuh: <span id="hp2">500</span></h3>
+<canvas id="c" width="800" height="300"></canvas><br>
+<button onclick="spawn(1,'prajurit')">⚔️ Prajurit (30)</button>
+<button onclick="spawn(1,'pemanah')">🏹 Pemanah (50)</button>
+<button onclick="spawn(1,'ksatria')">🐴 Ksatria (100)</button>
+<p id="pesan"></p>
+<script>
+let emas=100,hp1=500,hp2=500,units=[];
+let cv=document.getElementById('c'),ctx=cv.getContext('2d');
+function spawn(tim,jenis){
+ let harga=jenis=='prajurit'?30:jenis=='pemanah'?50:100;
+ if(tim==1){ if(emas<harga)return; emas-=harga; }
+ units.push({tim,jenis,x:tim==1?90:710,y:220+Math.random()*40,
+ hp:jenis=='ksatria'?120:jenis=='prajurit'?70:40,
+ dmg:jenis=='ksatria'?12:jenis=='prajurit'?7:6,
+ jarak:jenis=='pemanah'?130:25, ikon:jenis=='ksatria'?'🐴':jenis=='prajurit'?'⚔️':'🏹'});
+}
+setInterval(()=>{emas+=5; if(Math.random()<0.7) spawn(2,['prajurit','prajurit','pemanah','ksatria'][Math.floor(Math.random()*4)]);},2000);
+function loop(){
+ ctx.clearRect(0,0,800,300);
+ ctx.font='70px Arial'; ctx.fillText('🏰',10,250); ctx.fillText('🏰',700,250);
+ units=units.filter(u=>u.hp>0);
+ for(let u of units){
+   let musuh=units.filter(m=>m.tim!=u.tim).sort((a,b)=>Math.abs(a.x-u.x)-Math.abs(b.x-u.x))[0];
+   let targetX=u.tim==1?720:80;
+   if(musuh && Math.abs(musuh.x-u.x)<=u.jarak){ musuh.hp-=u.dmg/10; }
+   else if(Math.abs(targetX-u.x)<=40){ if(u.tim==1)hp2-=u.dmg/10; else hp1-=u.dmg/10; }
+   else u.x+=u.tim==1?1.2:-1.2;
+   ctx.font='32px Arial'; ctx.fillText(u.ikon,u.x,u.y);
+   ctx.fillStyle='red'; ctx.fillRect(u.x,u.y-40,30,5);
+   ctx.fillStyle='green'; ctx.fillRect(u.x,u.y-40,30*Math.max(u.hp,0)/120,5);
+ }
+ document.getElementById('emas').innerText=Math.floor(emas);
+ document.getElementById('hp1').innerText=Math.max(0,Math.floor(hp1));
+ document.getElementById('hp2').innerText=Math.max(0,Math.floor(hp2));
+ if(hp2<=0)document.getElementById('pesan').innerText='🎉 MENANG! Kerajaan musuh hancur!';
+ if(hp1<=0)document.getElementById('pesan').innerText='💀 KALAH! Benteng lu hancur, coba lagi!';
+ requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
