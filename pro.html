@@ -121,5 +121,193 @@ function joyEnd(){joyId=null;knob.style.left='39px';knob.style.top='39px';keys.f
 base.addEventListener('pointerdown',e=>{joyId=e.pointerId;base.setPointerCapture(joyId);joyMove(e);});
 base.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e);});
 base.addEventListener('pointerup',joyEnd);base.addEventListener('pointercancel',joyEnd);
+ 
+function bikinPolisi() {
+    const polisi = new THREE.Group();
+
+    // Material
+    const navy = new THREE.MeshStandardMaterial({ color: 0x172c46, roughness: 0.85 });
+    const vest = new THREE.MeshStandardMaterial({ color: 0x202326, roughness: 0.9 });
+    const skin = new THREE.MeshStandardMaterial({ color: 0xb87955, roughness: 0.9 });
+    const black = new THREE.MeshStandardMaterial({ color: 0x101215 });
+    const gold = new THREE.MeshStandardMaterial({ color: 0xc6a04b, metalness: 0.3 });
+    const red = new THREE.MeshStandardMaterial({ color: 0xb52d2d });
+    const white = new THREE.MeshStandardMaterial({ color: 0xffffff });
+
+    // Helper membuat balok
+    function balok(parent, w, h, d, material, x, y, z) {
+        const mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(w, h, d),
+            material
+        );
+        mesh.position.set(x, y, z);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        parent.add(mesh);
+        return mesh;
+    }
+
+    // Helper membuat bagian tubuh berbentuk silinder
+    function silinder(parent, radiusAtas, radiusBawah, tinggi,
+                      material, x, y, z) {
+        const mesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(
+                radiusAtas, radiusBawah, tinggi, 12
+            ),
+            material
+        );
+        mesh.position.set(x, y, z);
+        mesh.castShadow = true;
+        parent.add(mesh);
+        return mesh;
+    }
+
+    // Helper membuat bagian tubuh berbentuk bola
+    function bola(parent, radius, material, x, y, z) {
+        const mesh = new THREE.Mesh(
+            new THREE.SphereGeometry(radius, 16, 12),
+            material
+        );
+        mesh.position.set(x, y, z);
+        mesh.castShadow = true;
+        parent.add(mesh);
+        return mesh;
+    }
+
+    // =========================
+    // BADAN DAN SERAGAM
+    // =========================
+
+    // Badan utama
+    silinder(polisi, 0.29, 0.36, 0.82,
+        navy, 0, 1.35, 0);
+
+    // Kerah
+    silinder(polisi, 0.17, 0.17, 0.10,
+        black, 0, 1.79, 0);
+
+    // Rompi taktis
+    balok(polisi, 0.62, 0.62, 0.34,
+        vest, 0, 1.40, -0.01);
+
+    // Kantong rompi kiri dan kanan
+    balok(polisi, 0.17, 0.20, 0.07,
+        black, -0.19, 1.39, 0.19);
+
+    balok(polisi, 0.17, 0.20, 0.07,
+        black, 0.19, 1.39, 0.19);
+
+    // Lencana dada
+    balok(polisi, 0.09, 0.12, 0.025,
+        gold, -0.13, 1.63, 0.19);
+
+    // Sabuk
+    balok(polisi, 0.62, 0.11, 0.37,
+        black, 0, 1.00, 0);
+
+    // Gesper
+    balok(polisi, 0.12, 0.10, 0.035,
+        gold, 0, 1.00, 0.20);
+
+    // =========================
+    // KEPALA DAN BARET
+    // =========================
+
+    bola(polisi, 0.24, skin, 0, 1.98, 0);
+
+    // Telinga
+    bola(polisi, 0.055, skin, -0.235, 1.98, 0);
+    bola(polisi, 0.055, skin, 0.235, 1.98, 0);
+
+    // Leher
+    silinder(polisi, 0.11, 0.11, 0.15,
+        skin, 0, 1.79, 0);
+
+    // Baret
+    const baret = new THREE.Mesh(
+        new THREE.SphereGeometry(
+            0.255, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2
+        ),
+        navy
+    );
+    baret.scale.set(1, 0.42, 1);
+    baret.position.set(0, 2.19, 0);
+    baret.castShadow = true;
+    polisi.add(baret);
+
+    // Lencana baret
+    bola(polisi, 0.045, gold, 0, 2.25, 0.22);
+
+    // =========================
+    // TANGAN KIRI DAN KANAN
+    // =========================
+
+    for (const sisi of [-1, 1]) {
+        // Bahu
+        bola(polisi, 0.14, navy, sisi * 0.37, 1.65, 0);
+
+        // Lengan atas
+        const lenganAtas = silinder(
+            polisi, 0.105, 0.12, 0.36,
+            navy, sisi * 0.40, 1.42, 0
+        );
+        lenganAtas.rotation.z = sisi * -0.12;
+
+        // Lengan bawah
+        const lenganBawah = silinder(
+            polisi, 0.085, 0.095, 0.32,
+            navy, sisi * 0.42, 1.12, 0
+        );
+
+        // Tangan
+        bola(polisi, 0.095, black,
+            sisi * 0.42, 0.91, 0);
+    }
+
+    // Patch bendera di lengan kiri
+    balok(polisi, 0.025, 0.14, 0.12,
+        red, -0.51, 1.49, 0);
+
+    balok(polisi, 0.03, 0.065, 0.125,
+        white, -0.52, 1.43, 0);
+
+    // =========================
+    // KAKI DAN SEPATU
+    // =========================
+
+    for (const sisi of [-1, 1]) {
+        // Paha
+        silinder(polisi, 0.15, 0.17, 0.40,
+            navy, sisi * 0.17, 0.72, 0);
+
+        // Lutut
+        bola(polisi, 0.13, navy,
+            sisi * 0.17, 0.50, 0);
+
+        // Betis
+        silinder(polisi, 0.105, 0.13, 0.34,
+            navy, sisi * 0.17, 0.29, 0);
+
+        // Sepatu boots
+        balok(polisi, 0.24, 0.16, 0.36,
+            black, sisi * 0.17, 0.08, 0.055);
+    }
+
+    // Tinggi karakter sekitar 2.4 unit
+    polisi.position.set(0, 0, 0);
+
+    // Bayangan dan identitas
+    polisi.name = "Polisi Perbatasan";
+
+    return polisi;
+}
+
+// MEMBUAT KARAKTER
+const polisiPemain = bikinPolisi();
+scene.add(polisiPemain);
+
+// Atur lokasi karakter di dunia game
+polisiPemain.position.set(0, 0, 7);
+         
 </script>
 </body></html>
