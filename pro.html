@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>BORDER POLICE 3D — Mobile Prototype</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17211d;font-family:Arial,sans-serif;color:#fff;touch-action:none}
+#game{display:block;width:100%;height:100%}#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 5px #000}
+#brand{position:absolute;left:12px;top:12px;font-weight:900;letter-spacing:1.5px;font-size:16px}#brand small{display:block;font-size:9px;color:#c5d2d7;letter-spacing:2px;margin-top:3px}
+#mission{position:absolute;left:12px;top:55px;background:#101820c9;border-left:3px solid #d7a849;padding:8px 10px;max-width:235px;font-size:11px;line-height:1.4}
+#mission b{color:#f3c66b;font-size:10px;letter-spacing:1px}#status{position:absolute;right:10px;top:12px;text-align:right;background:#101820c9;padding:8px 10px;border-radius:5px;font-size:10px;line-height:1.5}
+#prompt{position:absolute;left:50%;bottom:125px;transform:translateX(-50%);background:#101820e8;border:1px solid #e6b958;border-radius:7px;padding:9px 13px;font-size:12px;display:none;white-space:nowrap}
+#toast{position:absolute;left:50%;top:43%;transform:translate(-50%,-50%);background:#17232df2;border:1px solid #d9b45e;padding:14px 18px;border-radius:7px;display:none;text-align:center;min-width:230px;font-size:13px}
+#controls{position:fixed;inset:0;pointer-events:none}.pad{position:absolute;left:14px;bottom:18px;width:142px;height:132px;pointer-events:auto}
+.ctrl{position:absolute;width:43px;height:43px;border-radius:12px;background:#101820bb;border:1px solid #ffffff88;color:white;font-size:20px;font-weight:bold;display:grid;place-items:center;user-select:none;-webkit-user-select:none;touch-action:none}
+#up{left:49px;top:0}#down{left:49px;bottom:0}#left{left:0;top:44px}#right{right:0;top:44px}
+.actions{position:absolute;right:13px;bottom:20px;display:flex;flex-direction:column;gap:9px;pointer-events:auto;align-items:flex-end}
+.action{border:1px solid #ffffff88;background:#14212bd9;color:#fff;border-radius:12px;padding:12px 14px;font-size:11px;font-weight:bold;min-width:88px;touch-action: manipulation}
+.action.primary{background:#9b722b;border-color:#f3c66b}.slots{position:absolute;right:12px;top:95px;display:flex;gap:6px;pointer-events:auto}
+.slot{background:#101820cc;border:1px solid #ffffff66;padding:7px 9px;border-radius:6px;font-size:10px}.slot.active{border-color:#e6b958;background:#49391bcc}
+#lookhint{position:absolute;right:12px;bottom:170px;font-size:9px;color:#ffffffaa;text-align:right}
+#start{position:fixed;inset:0;background:linear-gradient(#07121bcc,#07121ef2);display:flex;align-items:center;justify-content:center;text-align:center;z-index:5;padding:22px}
+#panel{max-width:440px}#panel h1{font-size:clamp(27px,8vw,43px);margin:0 0 8px;letter-spacing:1px}#panel h1 span{color:#e8bb5e}#panel p{color:#c4d0d3;line-height:1.55;font-size:13px}
+button.startbtn{background:#d6a84f;border:0;padding:14px 22px;border-radius:7px;font-weight:900;letter-spacing:1px;margin-top:10px;color:#171717}
+#panel small{display:block;color:#9aabb0;margin-top:12px;font-size:10px}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+ <div id="brand">BORDER<span style="color:#e6b958">POLICE</span><small>FRONTIER DIVISION · MOBILE 0.2</small></div>
+ <div id="mission"><b>OPERASI HARI INI</b><br>Periksa kendaraan di pos. Cocokkan dokumen dan temukan barang selundupan.</div>
+ <div id="status">SHIFT 01 · 08:30<br>POS UTARA<br><span style="color:#e8bb5e">BERTUGAS</span></div>
+ <div id="prompt">Dekati mobil lalu tekan PERIKSA</div><div id="toast"></div>
+</div>
+<div id="controls">
+ <div class="pad">
+  <div class="ctrl" id="up">▲</div><div class="ctrl" id="down">▼</div><div class="ctrl" id="left">◀</div><div class="ctrl" id="right">▶</div>
+ </div>
+ <div id="lookhint">Geser area kanan layar<br>untuk memutar kamera</div>
+ <div class="slots"><div class="slot active" id="slot1">PISTOL</div><div class="slot" id="slot2">AK-47</div></div>
+ <div class="actions"><button class="action primary" id="inspect">PERIKSA</button><button class="action" id="weapon">GANTI PERLENGKAPAN</button></div>
+</div>
+<div id="start"><div id="panel"><h1>BORDER <span>POLICE 3D</span></h1><p>Versi mobile dengan kamera orang ketiga. Gerakkan polisi menggunakan tombol arah di kiri bawah. Geser sisi kanan layar untuk memutar kamera.</p><button class="startbtn" id="play">MULAI BERTUGAS</button><small>Butuh koneksi internet untuk memuat Three.js pertama kali.</small></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const canvas=document.querySelector('#game');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9eafb2);scene.fog=new THREE.Fog(0x9eafb2,45,145);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,250);
+scene.add(new THREE.HemisphereLight(0xe4f2ff,0x536044,2));
+const sun=new THREE.DirectionalLight(0xffe0b0,2.1);sun.position.set(-25,40,20);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const grass=mat(0x526348),asphalt=mat(0x343b3d),concrete=mat(0x858b85),white=mat(0xe0dfd4),dark=mat(0x202a2b),wood=mat(0x65513a),glass=new THREE.MeshStandardMaterial({color:0x8daeb5,roughness:.2,metalness:.2}),yellow=mat(0xe0b84d),green=mat(0x304b37);
+function box(x,y,z,sx,sy,sz,material,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;scene.add(o);return o}
+box(0,-.35,0,180,.6,180,grass);box(0,-.015,0,13,.08,150,asphalt,false);
+for(let z=-65;z<70;z+=10)box(0,.04,z,.18,.025,4.5,yellow,false);
+box(-7,.12,0,.25,.25,150,white,false);box(7,.12,0,.25,.25,150,white,false);
+// pos pemeriksaan
+box(0,.08,-7,18,.18,13,concrete,false);box(-5,2,-8,5.6,3.8,5.2,white);box(-5,4,-8,6,.35,5.6,dark);box(-5,2.35,-5.34,2.4,1.5,.08,glass);
+box(-5,4.45,-8,6.5,.18,6.1,mat(0x4d5554));
+box(2,1.05,-9,.3,2.1,.3,dark);const arm=box(4.5,2.05,-9,5.2,.16,.18,white);arm.rotation.z=-.03;
+for(let x=2.3;x<6.5;x+=.8){const stripe=box(x,2.06,-9,.38,.18,.2,yellow);stripe.rotation.z=-.03}
+// markas besar
+box(17,2.8,-2,19,5.5,15,concrete);box(17,5.65,-2,20,.45,16,dark);box(17,3.5,5.56,5.2,2.8,.12,glass);box(17,1.2,5.58,2.2,2.4,.18,dark);box(17,6.35,5.7,8,.28,.25,yellow);box(17,6.8,5.72,5,.55,.2,white);
+for(let x=10;x<=24;x+=4)box(x,3.8,5.58,2,1.45,.1,glass);
+for(let z=-28;z<24;z+=3){box(-12,1.2,z,.18,2.4,.18,dark);box(31,1.2,z,.18,2.4,.18,dark)}
+for(let y=.5;y<2.5;y+=.55){box(-12,y,-2,.12,.06,54,white,false);box(31,y,-2,.12,.06,54,white,false)}
+function tree(x,z,s=1){let t=new THREE.Mesh(new THREE.CylinderGeometry(.18*s,.28*s,2.4*s,7),wood);t.position.set(x,1.2*s,z);t.castShadow=true;scene.add(t);for(let i=0;i<3;i++){let c=new THREE.Mesh(new THREE.ConeGeometry((1.25-i*.22)*s,2.5*s,7),i===0?green:mat(0x294332));c.position.set(x,(2.2+i*.85)*s,z);c.castShadow=true;scene.add(c)}}
+for(let i=0;i<46;i++){let x=(i%2?1:-1)*(14+Math.random()*42),z=-65+Math.random()*130;if(Math.abs(z+8)<16&&x<0)continue;tree(x,z,.8+Math.random()*.65)}
+function car(x,z,color=0x76634c){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(2.5,.8,4.8),mat(color,.55));body.position.y=.85;body.castShadow=true;g.add(body);const cabin=new THREE.Mesh(new THREE.BoxGeometry(2.15,.9,2.25),glass);cabin.position.set(0,1.65,-.15);g.add(cabin);for(const xx of [-1.18,1.18])for(const zz of [-1.55,1.55]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.22,16),dark);w.rotation.z=Math.PI/2;w.position.set(xx,.55,zz);g.add(w)}g.position.set(x,0,z);scene.add(g);return g}
+const suspect=car(0,-18,0x76634c);suspect.rotation.y=Math.PI;const patrol=car(10,10,0x1b3441);patrol.rotation.y=-Math.PI/2;
+// karakter polisi low-poly
+const player=new THREE.Group();scene.add(player);
+const uniform=mat(0x263c4a),skin=mat(0xb9825e),boots=mat(0x171b20),badgeMat=mat(0xd6b34f,.4,.5);
+function limb(parent,geo,material,x,y,z){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
+limb(player,new THREE.CylinderGeometry(.22,.27,.8,10),uniform,0,1.05,0);
+limb(player,new THREE.SphereGeometry(.23,12,10),skin,0,1.62,0);
+limb(player,new THREE.BoxGeometry(.48,.12,.18),dark,0,1.85,0);
+limb(player,new THREE.BoxGeometry(.08,.16,.04),badgeMat,.19,1.25,-.12);
+for(const x of [-.13,.13]){limb(player,new THREE.CylinderGeometry(.12,.14,.65,8),uniform,x,.38,0);limb(player,new THREE.BoxGeometry(.19,.16,.34),boots,x,.08,-.04)}
+for(const x of [-.31,.31])limb(player,new THREE.CylinderGeometry(.075,.09,.58,8),uniform,x,1.08,0);
+player.position.set(0,0,7);
+let yaw=0,selected=1,toastTimer;const keys={forward:false,back:false,left:false,right:false};
+const toast=document.querySelector('#toast');
+function notify(title,msg){toast.innerHTML='<b style="color:#f0c76b">'+title+'</b><div style="margin-top:7px">'+msg+'</div>';toast.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.style.display='none',3200)}
+function nearCar(){return player.position.distanceTo(new THREE.Vector3(0,0,-15))<5.5}
+function inspect(){if(!nearCar()){notify('BELUM DEKAT','Dekati kendaraan yang berhenti di jalur pemeriksaan.');return}notify('HASIL PEMERIKSAAN','Dokumen perlu diverifikasi. Ada barang mencurigakan di bagasi!');}
+document.querySelector('#inspect').addEventListener('click',inspect);
+document.querySelector('#weapon').addEventListener('click',()=>{selected=selected===1?2:1;document.querySelector('#slot1').classList.toggle('active',selected===1);document.querySelector('#slot2').classList.toggle('active',selected===2);notify('PERLENGKAPAN DIPILIH',selected===1?'Pistol dipilih.':'AK-47 dipilih.');});
+document.querySelector('#play').onclick=()=>{document.querySelector('#start').style.display='none';};
+function bindHold(id,key){const el=document.getElementById(id);const on=e=>{e.preventDefault();keys[key]=true;el.setPointerCapture?.(e.pointerId)};const off=e=>{e.preventDefault();keys[key]=false};el.addEventListener('pointerdown',on);el.addEventListener('pointerup',off);el.addEventListener('pointercancel',off);el.addEventListener('lostpointercapture',off)}
+bindHold('up','forward');bindHold('down','back');bindHold('left','left');bindHold('right','right');
+// Geser sisi kanan layar untuk mengubah arah pandang
+let lookPointer=null,lastX=0;renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.42){lookPointer=e.pointerId;lastX=e.clientX;renderer.domElement.setPointerCapture(e.pointerId)}});
+renderer.domElement.addEventListener('pointermove',e=>{if(lookPointer===e.pointerId){let dx=e.clientX-lastX;lastX=e.clientX;yaw-=dx*.006}});
+renderer.domElement.addEventListener('pointerup',e=>{if(lookPointer===e.pointerId)lookPointer=null});
+renderer.domElement.addEventListener('pointercancel',()=>lookPointer=null);
+const clock=new THREE.Clock();const target=new THREE.Vector3();
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);
+let f=Number(keys.forward)-Number(keys.back),s=Number(keys.right)-Number(keys.left);
+if(f||s){const speed=4.2;const dx=(Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt;const dz=(Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt;player.position.x=THREE.MathUtils.clamp(player.position.x+dx,-9,28);player.position.z=THREE.MathUtils.clamp(player.position.z+dz,-58,58);player.rotation.y=Math.atan2(dx,dz)}
+// Kamera mengikuti dari belakang karakter
+const behind=new THREE.Vector3(Math.sin(yaw)*7,4.0,Math.cos(yaw)*7);target.set(player.position.x,player.position.y+1.1,player.position.z);camera.position.lerp(new THREE.Vector3(target.x+behind.x,target.y+behind.y,target.z+behind.z),1-Math.pow(.001,dt));camera.lookAt(target);
+document.querySelector('#prompt').style.display=nearCar()?'block':'none';
+renderer.render(scene,camera)}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
