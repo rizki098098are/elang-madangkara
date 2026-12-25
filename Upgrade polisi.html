@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Polisi Indonesia V2</title>
+<style>
+body{margin:0;background:#1a1a2e;color:#fff;text-align:center;font-family:Arial}
+canvas{display:none;margin:auto;max-width:100vw;background:#333}
+button{font-size:20px;padding:14px 20px;margin:5px;border-radius:12px;border:0;font-weight:bold}
+.kuning{background:#ffc107;width:85%}
+.mode{background:#1565c0;color:#fff;width:85%}
+.atas{display:flex;justify-content:space-between;padding:12px;font-weight:bold}
+.bar{background:#444;height:14px;border-radius:8px;margin:4px 30px;text-align:left}
+.isi{background:#ffc107;height:14px;border-radius:8px}
+#kontrol{display:none}
+</style>
+</head>
+<body>
+
+<div id="menu">
+  <div class="atas">
+    <span>🪙 <span id="coin">0</span></span>
+    <span>🎖️ RANK: <span id="rankMenu">BRIPDA</span></span>
+  </div>
+  <h2>🚓 POLISI INDONESIA</h2>
+  <div style="font-size:110px">🚔</div>
+  <h3>ELANG PATROL</h3>
+  <p style="text-align:left;margin:8px 30px">Speed</p>
+  <div class="bar"><div class="isi" style="width:65%"></div></div>
+  <p style="text-align:left;margin:8px 30px">Handling</p>
+  <div class="bar"><div class="isi" style="width:80%"></div></div>
+  <p style="text-align:left;margin:8px 30px">Brake</p>
+  <div class="bar"><div class="isi" style="width:55%"></div></div>
+  <br>
+  <button class="mode" onclick="mulai('lalin')">🚦 MODE LALU LINTAS</button>
+  <button class="mode" onclick="mulai('pencuri')">🏃 MODE TANGKAP PENCURI</button>
+  <button class="kuning" onclick="mulai('campuran')">▶️ SELECT MODE: CAMPURAN</button>
+</div>
+
+<div id="main" style="display:none">
+  <p>⭐ Poin: <span id="poin">0</span> | 🎖️ <b id="pangkat">Bripda</b></p>
+  <p id="pesan">Tangkep targetnya hen!</p>
+  <canvas id="g" width="380" height="480"></canvas>
+  <div id="kontrol">
+    <button ontouchstart="kiri=1" ontouchend="kiri=0">⬅️</button>
+    <button onclick="balik()">🏠 MENU</button>
+    <button ontouchstart="kanan=1" ontouchend="kanan=0">➡️</button>
+  </div>
+</div>
+
+<script>
+const c=document.getElementById('g').getContext('2d');
+let polisi={x:155,y:380},kiri=0,kanan=0,poin=0,garis=0,target=[],mode='campuran',jalan=false;
+const pangkat=[[0,'Bripda'],[100,'Briptu'],[250,'Brigadir'],[450,'Bripka'],
+[700,'Aipda'],[1000,'Aiptu'],[1400,'Ipda'],[1900,'Iptu'],[2500,'AKP'],[3200,'Kompol']];
+function namaPangkat(){let p='Bripda';for(let[b,n]of pangkat)if(poin>=b)p=n;return p;}
+function mulai(m){
+  mode=m;poin=0;target=[];
+  menu.style.display='none';main.style.display='block';
+  document.getElementById('g').style.display='block';
+  kontrol.style.display='block';jalan=true;loop();
+}
+function balik(){
+  jalan=false;main.style.display='none';menu.style.display='block';
+  coin.innerText=poin;rankMenu.innerText=namaPangkat().toUpperCase();
+}
+function spawn(){
+  if(Math.random()>0.025)return;
+  let jenis;
+  if(mode=='lalin')jenis=Math.random()<0.8?'ngebut':'warga';
+  else if(mode=='pencuri')jenis=Math.random()<0.8?'pencuri':'warga';
+  else{let r=Math.random();jenis=r<0.4?'ngebut':r<0.75?'pencuri':'warga';}
+  target.push({x:35+Math.random()*290,y:-60,jenis,
+    cepat:jenis=='ngebut'?6:jenis=='pencuri'?4:3});
+}
+function loop(){
+  if(!jalan)return;
+  if(kiri&&polisi.x>25)polisi.x-=6;
+  if(kanan&&polisi.x<285)polisi.x+=6;
+  garis=(garis+5)%60;
+  document.getElementById('poin').innerText=poin;
+  document.getElementById('pangkat').innerText=namaPangkat();
+  c.fillStyle='#2e7d32';c.fillRect(0,0,380,480);
+  c.fillStyle='#333';c.fillRect(20,0,340,480);
+  c.fillStyle='white';
+  for(let i=-60;i<480;i+=60){c.fillRect(125,i+garis,8,35);c.fillRect(245,i+garis,8,35);}
+  spawn();
+  target=target.filter(t=>{
+    t.y+=t.cepat;c.font='44px Arial';c.textAlign='center';
+    c.fillText(t.jenis=='ngebut'?'🚗':t.jenis=='pencuri'?'🏃':'🚶',t.x,t.y);
+    c.font='bold 12px Arial';c.fillStyle='white';
+    c.fillText(t.jenis=='ngebut'?'NGEBUT!':t.jenis=='pencuri'?'PENCURI!':'WARGA',t.x,t.y+18);
+    if(t.y>polisi.y&&t.y<polisi.y+95&&t.x>polisi.x&&t.x<polisi.x+70){
+      if(t.jenis=='ngebut'){poin+=30;pesan.innerText='✅ Kena tilang! +30';}
+      if(t.jenis=='pencuri'){poin+=50;pesan.innerText='✅ Pencuri ketangkep! +50';}
+      if(t.jenis=='warga'){poin=Math.max(0,poin-40);pesan.innerText='❌ Itu warga hen! -40';}
+      return false;
+    }
+    return t.y<530;
+  });
+  c.fillStyle='black';
+  c.fillRect(polisi.x-6,polisi.y+12,12,24);c.fillRect(polisi.x+64,polisi.y+12,12,24);
+  c.fillRect(polisi.x-6,polisi.y+62,12,24);c.fillRect(polisi.x+64,polisi.y+62,12,24);
+  c.fillStyle='white';c.fillRect(polisi.x,polisi.y,70,95);
+  c.fillStyle='#1565c0';c.fillRect(polisi.x,polisi.y+38,70,24);
+  c.fillStyle=Date.now()%500<250?'red':'blue';
+  c.beginPath();c.arc(polisi.x+22,polisi.y+30,9,0,7);c.fill();
+  c.fillStyle=Date.now()%500<250?'blue':'red';
+  c.beginPath();c.arc(polisi.x+48,polisi.y+30,9,0,7);c.fill();
+  c.fillStyle='white';c.font='bold 15px Arial';
+  c.fillText('POLISI',polisi.x+35,polisi.y+54);
+  c.fillStyle='black';c.font='bold 11px Arial';
+  c.fillText('ELANG',polisi.x+35,polisi.y+82);
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
