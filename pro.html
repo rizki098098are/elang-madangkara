@@ -333,6 +333,88 @@ btnMulai.onclick=async()=>{
   try{await screen.orientation.lock('landscape');}catch(e){}
   btnMulai.remove();
 };
+  // ===== UPGRADE: POLISI + SUARA TEMBAK ASLI =====
+
+// 1. hapus polisi yang ngikutin lu
+['timPolisi','polisiIkut','pengikut','tim'].forEach(n=>{
+  if(window[n]){ (Array.isArray(window[n])?window[n]:[window[n]]).forEach(o=>{try{scene.remove(o)}catch(e){}}); }
+});
+
+// 2. bikin orang polisi
+function bikinPolisi(x,z){
+  const g=new THREE.Group();
+  const biru=new THREE.MeshBasicMaterial({color:0x1a3a8f});
+  const kulit=new THREE.MeshBasicMaterial({color:0xf2c79b});
+  const badan=new THREE.Mesh(new THREE.BoxGeometry(.6,.8,.35),biru); badan.position.y=1.05;
+  const kepala=new THREE.Mesh(new THREE.BoxGeometry(.4,.4,.4),kulit); kepala.position.y=1.7;
+  const topi=new THREE.Mesh(new THREE.BoxGeometry(.45,.15,.45),biru); topi.position.y=1.95;
+  const kaki1=new THREE.Mesh(new THREE.BoxGeometry(.22,.65,.25),biru); kaki1.position.set(-.15,.32,0);
+  const kaki2=kaki1.clone(); kaki2.position.x=.15;
+  const tangan1=new THREE.Mesh(new THREE.BoxGeometry(.18,.7,.2),biru); tangan1.position.set(-.42,1.05,0);
+  const tangan2=tangan1.clone(); tangan2.position.x=.42;
+  g.add(badan,kepala,topi,kaki1,kaki2,tangan1,tangan2);
+  g.position.set(x,0,z); scene.add(g);
+  g.userData={kaki1,kaki2,tangan1,tangan2};
+  return g;
+}
+function animJalan(p,t){
+  const s=Math.sin(t*8)*.6;
+  p.userData.kaki1.rotation.x=s; p.userData.kaki2.rotation.x=-s;
+  p.userData.tangan1.rotation.x=-s; p.userData.tangan2.rotation.x=s;
+}
+
+// 3. 2 polisi di dalam kantor (diem jaga)
+bikinPolisi(3,-6); bikinPolisi(-3,-6);
+
+// 4. 2 polisi jalan-jalan kayak GTA SA
+const jalan1=bikinPolisi(8,4), jalan2=bikinPolisi(-8,10);
+let arah1=1, arah2=-1;
+
+// 5. 1 polisi patroli naik mobil, 1 putaran = 2 menit
+const mobilPatroli=new THREE.Group();
+const bodiMobil=new THREE.Mesh(new THREE.BoxGeometry(2,.7,4.4),new THREE.MeshBasicMaterial({color:0xffffff}));
+bodiMobil.position.y=.6;
+const atasMobil=new THREE.Mesh(new THREE.BoxGeometry(1.8,.6,2.2),new THREE.MeshBasicMaterial({color:0x1a3a8f}));
+atasMobil.position.y=1.2;
+const sopir=bikinPolisi(0,0); scene.remove(sopir); sopir.position.set(0,.55,.2); sopir.scale.set(.85,.85,.85);
+mobilPatroli.add(bodiMobil,atasMobil,sopir); scene.add(mobilPatroli);
+
+// 6. suara tembak asli beda tiap senjata
+const audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+function suaraDor(jenis){
+  if(audioCtx.state==='suspended')audioCtx.resume();
+  const t=audioCtx.currentTime;
+  const buf=audioCtx.createBuffer(1,audioCtx.sampleRate*.25,audioCtx.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2.2);
+  const src=audioCtx.createBufferSource(); src.buffer=buf;
+  const f=audioCtx.createBiquadFilter(); f.type='lowpass';
+  f.frequency.value = jenis==='ak47'?900 : jenis==='m7'?1600 : 2400; // AK paling berat suaranya
+  const g=audioCtx.createGain();
+  g.gain.setValueAtTime(jenis==='pistol'?.7:1,t);
+  g.gain.exponentialRampToValueAtTime(.01,t+(jenis==='ak47'?.28:.16));
+  src.connect(f); f.connect(g); g.connect(audioCtx.destination); src.start();
+}
+let senjataSkrg='ak47'; // ganti 'pistol' / 'm7' / 'ak47'
+window.addEventListener('pointerdown',e=>{
+  if(e.target.tagName==='BUTTON')suaraDor(senjataSkrg);
+});
+
+// 7. gerakin semuanya
+function gerakPolisi(){
+  requestAnimationFrame(gerakPolisi);
+  const t=performance.now()/1000;
+  // jalan-jalan bolak-balik
+  jalan1.position.x+=arah1*.03; jalan1.rotation.y=arah1>0?Math.PI/2:-Math.PI/2; animJalan(jalan1,t);
+  if(jalan1.position.x>16||jalan1.position.x<-16)arah1*=-1;
+  jalan2.position.z+=arah2*.025; jalan2.rotation.y=arah2>0?0:Math.PI; animJalan(jalan2,t+2);
+  if(jalan2.position.z>18||jalan2.position.z<-2)arah2*=-1;
+  // patroli muter, 120 detik 1 putaran, lewat depan kantor
+  const a=(t%120)/120*Math.PI*2;
+  mobilPatroli.position.set(Math.sin(a)*22,0,Math.cos(a)*22-4);
+  mobilPatroli.rotation.y=a+Math.PI/2;
+}
+gerakPolisi();
 </script>
 </body>
 </html>
