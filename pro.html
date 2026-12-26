@@ -343,5 +343,16 @@ karcis.position.set(0.45, 1.35, 1.15);
 posKarcis.add(karcis);
 posKarcis.position.set(6, 0, 0);
 scene.add(posKarcis); 
+ scene.traverse(function(o){
+  if(o.isMesh && o.geometry && o.geometry.type === 'BoxGeometry'){
+    var p = o.geometry.parameters;
+    var w = p.width * o.scale.x;
+    var h = p.height * o.scale.y;
+    var d = p.depth * o.scale.z;
+    if(w > 10 && w < 25 && h < 0.5 && d > 3 && d < 12 && o.position.y < 0.5){
+      o.visible = false;
+    }
+  }
+});
 </script>
 </body></html>
