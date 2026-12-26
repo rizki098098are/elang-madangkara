@@ -323,6 +323,16 @@ addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
   renderer.setSize(innerWidth,innerHeight);
 });
+  // tombol mulai, pencet sekali langsung miring layar lebar
+const btnMulai=document.createElement('button');
+btnMulai.textContent='▶ MULAI MAIN';
+btnMulai.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:50;background:rgba(0,0,0,.75);color:#fff;font-size:34px;font-weight:bold;border:none';
+document.body.appendChild(btnMulai);
+btnMulai.onclick=async()=>{
+  try{await document.documentElement.requestFullscreen();}catch(e){}
+  try{await screen.orientation.lock('landscape');}catch(e){}
+  btnMulai.remove();
+};
 </script>
 </body>
 </html>
