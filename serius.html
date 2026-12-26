@@ -1,0 +1,1033 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Polisi Indonesia 3D</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+body {
+  overflow: hidden;
+  background: #87ceeb;
+  font-family: Arial, sans-serif;
+  touch-action: none;
+}
+
+#game {
+  position: fixed;
+  inset: 0;
+}
+
+canvas {
+  display: block;
+}
+
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  color: white;
+}
+
+button {
+  pointer-events: auto;
+  border: 1px solid #ffffff77;
+  background: #111d2be8;
+  color: white;
+  border-radius: 10px;
+  padding: 10px 13px;
+  font-weight: bold;
+  font-size: 12px;
+}
+
+#top {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+#brand {
+  background: #071c2cdd;
+  padding: 9px 13px;
+  border-radius: 9px;
+  font-weight: bold;
+  font-size: 13px;
+}
+
+#cameraButtons {
+  display: flex;
+  gap: 5px;
+}
+
+#bottom {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+#joystick {
+  width: 125px;
+  height: 125px;
+  border-radius: 50%;
+  background: #101c2a88;
+  border: 2px solid #ffffff88;
+  position: relative;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+#stick {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #dce8f5dd;
+  border: 2px solid #fff;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%,-50%);
+}
+
+#actions {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+#actions button {
+  min-width: 65px;
+  min-height: 48px;
+}
+
+#fire {
+  background: #b51d1d;
+  width: 75px;
+  height: 65px;
+}
+
+#driveControls {
+  display: none;
+  gap: 7px;
+}
+
+#hint {
+  position: absolute;
+  bottom: 150px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #111c;
+  padding: 8px 13px;
+  border-radius: 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+#startScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: linear-gradient(#071827dd,#071827ee);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  color: white;
+  text-align: center;
+  gap: 15px;
+  padding: 20px;
+}
+
+#startScreen h1 {
+  font-size: clamp(25px,5vw,42px);
+}
+
+#startScreen p {
+  font-size: 14px;
+  max-width: 420px;
+  line-height: 1.6;
+}
+
+#startBtn {
+  padding: 15px 35px;
+  background: #087b43;
+  font-size: 17px;
+}
+
+#rotate {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: #071827;
+  color: white;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 30px;
+}
+
+@media (orientation: portrait) and (max-width: 800px) {
+  #rotate.show {
+    display: flex;
+  }
+}
+
+@media (max-height: 420px) {
+  #joystick {
+    width: 105px;
+    height: 105px;
+  }
+
+  #stick {
+    width: 42px;
+    height: 42px;
+  }
+
+  #hint {
+    bottom: 125px;
+  }
+
+  button {
+    padding: 8px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div id="game"></div>
+
+<div id="rotate">
+  <div>
+    <h2>📱 Putar HP Kamu</h2>
+    <p>Game Polisi Indonesia dimainkan dalam mode Landscape.</p>
+  </div>
+</div>
+
+<div id="startScreen">
+  <h1>🚔 POLISI INDONESIA 3D</h1>
+  <p>
+    Selamat datang di wilayah patroli polisi Indonesia.
+    Jelajahi lingkungan, masuk mobil patroli,
+    gunakan senjata dan nikmati dunia 3D.
+  </p>
+  <button id="startBtn">MULAI BERMAIN</button>
+  <small>Versi 1.0</small>
+</div>
+
+<div id="hud">
+
+  <div id="top">
+    <div id="brand">
+      🇮🇩 POLISI INDONESIA 3D
+      <div id="status" style="font-size:10px;margin-top:5px">
+        MODE BERJALAN
+      </div>
+    </div>
+
+    <div id="cameraButtons">
+      <button onclick="changeCamera()">KAMERA 🔄</button>
+      <button onclick="toggleWeapon()">SENJATA</button>
+    </div>
+  </div>
+
+  <div id="hint">Gunakan analog untuk berjalan</div>
+
+  <div id="bottom">
+
+    <div id="joystick">
+      <div id="stick"></div>
+    </div>
+
+    <div id="actions">
+      <button id="fire">🔥<br>TEMBAK</button>
+      <button id="enterCar">🚔<br>MASUK</button>
+      <button id="exitCar" style="display:none">KELUAR</button>
+
+      <div id="driveControls">
+        <button id="gas">GAS ▲</button>
+        <button id="brake">REM ▼</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+// ======================================
+// 1. PENGATURAN DASAR GAME
+// ======================================
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.Fog(0x87ceeb, 90, 260);
+
+const camera = new THREE.PerspectiveCamera(
+  70,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  500
+);
+
+const renderer = new THREE.WebGLRenderer({
+  antialias: true
+});
+
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+document.getElementById("game").appendChild(renderer.domElement);
+
+const hemi = new THREE.HemisphereLight(0xffffff,0x65734a,2);
+scene.add(hemi);
+
+const sun = new THREE.DirectionalLight(0xffffff,2);
+sun.position.set(-30,60,30);
+sun.castShadow = true;
+scene.add(sun);
+
+// ======================================
+// 2. MATERIAL
+// ======================================
+
+function material(color) {
+  return new THREE.MeshStandardMaterial({
+    color: color,
+    roughness: 0.85
+  });
+}
+
+const grassMat = material(0x478b3c);
+const roadMat = material(0x33383e);
+const whiteMat = material(0xffffff);
+const blackMat = material(0x15191e);
+const navyMat = material(0x101e40);
+const blueMat = material(0x173f89);
+const skinMat = material(0xd6a078);
+const glassMat = new THREE.MeshStandardMaterial({
+  color: 0x203c50,
+  metalness: 0.3,
+  roughness: 0.25
+});
+
+// ======================================
+// 3. OBJEK KOTAK
+// ======================================
+
+function box(parent,w,h,d,mat,x,y,z) {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(w,h,d),
+    mat
+  );
+
+  mesh.position.set(x,y,z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+
+  return mesh;
+}
+
+// ======================================
+// 4. DUNIA DAN JALAN RAYA
+// ======================================
+
+box(scene,500,0.2,500,grassMat,0,-0.15,0);
+
+// Jalan lurus
+box(scene,11,0.12,450,roadMat,0,0,-100);
+
+// Marka pinggir
+box(scene,0.16,0.03,450,whiteMat,-5.2,0.08,-100);
+box(scene,0.16,0.03,450,whiteMat,5.2,0.08,-100);
+
+// Garis tengah jalan
+for(let z=110;z>-320;z-=12) {
+  box(scene,0.18,0.035,5,whiteMat,0,0.09,z);
+}
+
+// Trotoar
+box(scene,2,0.25,450,material(0x999999),-7,0,-100);
+box(scene,2,0.25,450,material(0x999999),7,0,-100);
+
+// ======================================
+// 5. KANTOR POLISI
+// ======================================
+
+function createPoliceStation() {
+
+  const group = new THREE.Group();
+
+  // Bangunan utama
+  box(group,25,8,18,material(0xe4e1d6),0,4,0);
+
+  // Atap
+  box(group,27,0.8,20,material(0x23364c),0,8.4,0);
+
+  // Pintu depan
+  box(group,3,4,0.3,material(0x4b3322),0,2,9.15);
+
+  // Jendela
+  for(let x=-9;x<=9;x+=6) {
+    box(group,3,2.3,0.15,glassMat,x,5,9.16);
+  }
+
+  // Tulisan
+  box(group,10,1.3,0.3,blueMat,0,7,9.3);
+
+  // Atap tambahan
+  box(group,29,0.3,2,blackMat,0,9,-7);
+
+  // Tiang bendera
+  const pole = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.08,0.08,9,8),
+    whiteMat
+  );
+
+  pole.position.set(-12,4.5,-8);
+  group.add(pole);
+
+  // Bendera
+  box(group,2,1.2,0.1,material(0xff0000),-11,8,-8);
+
+  group.position.set(20,0,-10);
+  scene.add(group);
+
+  return group;
+}
+
+createPoliceStation();
+
+// ======================================
+// 6. POHON LINGKUNGAN
+// ======================================
+
+function tree(x,z) {
+
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.3,0.45,3,8),
+    material(0x684323)
+  );
+
+  trunk.position.set(x,1.5,z);
+  scene.add(trunk);
+
+  const leaves = new THREE.Mesh(
+    new THREE.SphereGeometry(2.2,8,8),
+    material(0x1d682a)
+  );
+
+  leaves.position.set(x,4,z);
+  leaves.castShadow = true;
+  scene.add(leaves);
+}
+
+for(let z=120;z>-330;z-=16) {
+  tree(-13,z);
+  tree(36,z);
+}
+
+// ======================================
+// 7. KARAKTER POLISI
+// ======================================
+
+function bikinPolisi() {
+
+  const person = new THREE.Group();
+
+  // Badan
+  box(person,0.85,1.25,0.45,navyMat,0,1.65,0);
+
+  // Rompi
+  box(person,0.9,0.8,0.48,blackMat,0,1.75,-0.02);
+
+  // Kepala
+  const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.36,16,16),
+    skinMat
+  );
+
+  head.position.set(0,2.55,0);
+  person.add(head);
+
+  // Baret
+  const beret = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.38,0.4,0.16,16),
+    navyMat
+  );
+
+  beret.position.set(0,2.88,0);
+  person.add(beret);
+
+  // Kaki
+  const legs = [];
+
+  for(let x of [-0.25,0.25]) {
+    const leg = box(
+      person,0.28,0.85,0.35,navyMat,x,0.45,0
+    );
+
+    legs.push(leg);
+  }
+
+  // Tangan
+  const arms = [];
+
+  for(let x of [-0.58,0.58]) {
+    const arm = box(
+      person,0.24,0.85,0.28,navyMat,x,1.75,0
+    );
+
+    arms.push(arm);
+  }
+
+  // Senjata tampilan
+  const gun = new THREE.Group();
+
+  box(gun,0.14,0.18,0.75,blackMat,0,0,0);
+  box(gun,0.13,0.35,0.15,blackMat,0,-0.2,0.18);
+
+  gun.position.set(0.65,1.7,-0.5);
+  person.add(gun);
+
+  person.userData.legs = legs;
+  person.userData.arms = arms;
+  person.userData.gun = gun;
+
+  return person;
+}
+
+const player = bikinPolisi();
+player.position.set(0,0,5);
+scene.add(player);
+
+// ======================================
+// 8. SENJATA AK-47 DAN PISTOL
+// ======================================
+
+let weaponType = 0;
+
+const weaponNames = ["AK-47","PISTOL"];
+
+function toggleWeapon() {
+  weaponType = (weaponType+1)%2;
+
+  document.getElementById("hint").textContent =
+    "Senjata: " + weaponNames[weaponType];
+
+  createWeaponVisual();
+}
+
+function createWeaponVisual() {
+  const gun = player.userData.gun;
+
+  while(gun.children.length) {
+    gun.remove(gun.children[0]);
+  }
+
+  if(weaponType===0) {
+    // Model sederhana AK
+    box(gun,0.17,0.2,0.95,blackMat,0,0,0);
+    box(gun,0.14,0.35,0.2,blackMat,0,-0.22,0.18);
+    box(gun,0.13,0.12,0.45,material(0x684323),0,0,0.6);
+  } else {
+    // Model sederhana pistol
+    box(gun,0.16,0.2,0.45,blackMat,0,0,0);
+    box(gun,0.13,0.32,0.14,blackMat,0,-0.22,0.1);
+  }
+}
+
+createWeaponVisual();
+
+// ======================================
+// 9. MOBIL POLISI
+// ======================================
+
+const cars = [];
+
+function createPoliceCar(x,z) {
+
+  const car = new THREE.Group();
+
+  // Badan mobil
+  box(car,2.3,0.8,4.5,whiteMat,0,0.8,0);
+
+  // Kabin
+  box(car,1.9,0.85,2.2,glassMat,0,1.55,-0.2);
+
+  // Kap mobil
+  box(car,2.2,0.18,1.3,whiteMat,0,1.15,-1.5);
+
+  // Bagasi
+  box(car,2.2,0.18,1,whiteMat,0,1.15,1.6);
+
+  // Garis biru
+  box(car,2.32,0.22,2.8,blueMat,0,0.95,0.1);
+
+  // Lampu polisi
+  box(car,0.8,0.18,0.3,material(0xff2222),-0.45,2.05,-0.2);
+  box(car,0.8,0.18,0.3,material(0x2255ff),0.45,2.05,-0.2);
+
+  // Roda
+  for(let side of [-1,1]) {
+    for(let zpos of [-1.4,1.4]) {
+      const wheel = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.42,0.42,0.25,16),
+        blackMat
+      );
+
+      wheel.rotation.z = Math.PI/2;
+      wheel.position.set(side*1.15,0.43,zpos);
+      car.add(wheel);
+    }
+  }
+
+  car.position.set(x,0,z);
+  scene.add(car);
+
+  cars.push(car);
+}
+
+createPoliceCar(9,5);
+createPoliceCar(14,5);
+createPoliceCar(9,-3);
+
+// ======================================
+// 10. KAMERA 3 MODE
+// ======================================
+
+let cameraMode = 0;
+
+const cameraNames = [
+  "ORANG KETIGA",
+  "ORANG PERTAMA",
+  "KAMERA BAHU"
+];
+
+function changeCamera() {
+  cameraMode = (cameraMode+1)%3;
+
+  document.getElementById("hint").textContent =
+    "Kamera: "+cameraNames[cameraMode];
+}
+
+function updateCamera() {
+
+  const target = player.position.clone();
+
+  if(inCar && currentCar) {
+    target.copy(currentCar.position);
+  }
+
+  if(cameraMode===0) {
+    camera.position.lerp(
+      new THREE.Vector3(
+        target.x,
+        target.y+5,
+        target.z+9
+      ),
+      0.12
+    );
+    camera.lookAt(target.x,target.y+1.5,target.z);
+  }
+
+  if(cameraMode===1) {
+    const forward = new THREE.Vector3(0,0,-1)
+      .applyQuaternion(player.quaternion);
+
+    const pos = target.clone()
+      .add(new THREE.Vector3(0,2.4,0));
+
+    if(inCar && currentCar) {
+      pos.set(target.x,target.y+2,target.z);
+    }
+
+    camera.position.lerp(pos,0.2);
+    camera.lookAt(
+      pos.x+forward.x*10,
+      pos.y-0.2,
+      pos.z+forward.z*10
+    );
+  }
+
+  if(cameraMode===2) {
+    const forward = new THREE.Vector3(0,0,1)
+      .applyQuaternion(player.quaternion);
+
+    const desired = target.clone()
+      .add(new THREE.Vector3(2.5,3,4.5));
+
+    camera.position.lerp(desired,0.12);
+    camera.lookAt(target.x,target.y+1.6,target.z);
+  }
+}
+
+// ======================================
+// 11. ANALOG JOYSTICK
+// ======================================
+
+const joystick = document.getElementById("joystick");
+const stick = document.getElementById("stick");
+
+let joyX = 0;
+let joyY = 0;
+let joyActive = false;
+
+function moveJoystick(e) {
+
+  const rect = joystick.getBoundingClientRect();
+
+  const centerX = rect.left+rect.width/2;
+  const centerY = rect.top+rect.height/2;
+
+  let dx = e.clientX-centerX;
+  let dy = e.clientY-centerY;
+
+  const max = rect.width*0.32;
+
+  const length = Math.sqrt(dx*dx+dy*dy);
+
+  if(length>max) {
+    dx = dx/length*max;
+    dy = dy/length*max;
+  }
+
+  stick.style.left = `calc(50% + ${dx}px)`;
+  stick.style.top = `calc(50% + ${dy}px)`;
+
+  joyX = dx/max;
+  joyY = dy/max;
+}
+
+joystick.addEventListener("pointerdown",e=>{
+  joyActive = true;
+  joystick.setPointerCapture(e.pointerId);
+  moveJoystick(e);
+});
+
+joystick.addEventListener("pointermove",e=>{
+  if(joyActive) moveJoystick(e);
+});
+
+function releaseJoystick() {
+  joyActive = false;
+  joyX = 0;
+  joyY = 0;
+
+  stick.style.left = "50%";
+  stick.style.top = "50%";
+}
+
+joystick.addEventListener("pointerup",releaseJoystick);
+joystick.addEventListener("pointercancel",releaseJoystick);
+
+// ======================================
+// 12. GERAKAN KARAKTER
+// ======================================
+
+let walkingTime = 0;
+
+function updatePlayer(dt) {
+
+  if(inCar) return;
+
+  // ATAS = MAJU
+  // BAWAH = MUNDUR
+  const forward = -joyY;
+  const side = joyX;
+
+  const speed = 7;
+
+  const direction = new THREE.Vector3(
+    side,
+    0,
+    -forward
+  );
+
+  if(direction.length()>1) direction.normalize();
+
+  player.position.x += direction.x*speed*dt;
+  player.position.z += direction.z*speed*dt;
+
+  // Batasi agar tidak terlalu jauh
+  player.position.x = THREE.MathUtils.clamp(
+    player.position.x,-4,45
+  );
+
+  player.position.z = THREE.MathUtils.clamp(
+    player.position.z,-220,200
+  );
+
+  if(direction.length()>0.05) {
+
+    const angle = Math.atan2(
+      direction.x,
+      direction.z
+    );
+
+    player.rotation.y = THREE.MathUtils.lerp(
+      player.rotation.y,
+      angle,
+      0.2
+    );
+
+    walkingTime += dt*10;
+
+    player.userData.legs[0].rotation.x =
+      Math.sin(walkingTime)*0.65;
+
+    player.userData.legs[1].rotation.x =
+      -Math.sin(walkingTime)*0.65;
+
+    player.userData.arms[0].rotation.x =
+      -Math.sin(walkingTime)*0.3;
+  } else {
+    player.userData.legs.forEach(l=>{
+      l.rotation.x = 0;
+    });
+  }
+}
+
+// ======================================
+// 13. SUARA TEMBAKAN
+// ======================================
+
+let audioContext;
+
+function playGunSound() {
+
+  if(!audioContext) {
+    audioContext = new (
+      window.AudioContext ||
+      window.webkitAudioContext
+    )();
+  }
+
+  if(audioContext.state==="suspended") {
+    audioContext.resume();
+  }
+
+  const osc = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+
+  const now = audioContext.currentTime;
+
+  osc.type = "sawtooth";
+  osc.frequency.setValueAtTime(140,now);
+  osc.frequency.exponentialRampToValueAtTime(35,now+0.12);
+
+  gain.gain.setValueAtTime(0.6,now);
+  gain.gain.exponentialRampToValueAtTime(0.001,now+0.15);
+
+  osc.connect(gain);
+  gain.connect(audioContext.destination);
+
+  osc.start(now);
+  osc.stop(now+0.15);
+}
+
+// ======================================
+// 14. EFEK TEMBAKAN
+// ======================================
+
+let flash = null;
+
+function shoot() {
+
+  if(!gameStarted) return;
+
+  playGunSound();
+
+  if(flash) {
+    scene.remove(flash);
+  }
+
+  const forward = new THREE.Vector3(0,0,-1)
+    .applyQuaternion(player.quaternion);
+
+  flash = new THREE.Mesh(
+    new THREE.SphereGeometry(0.22,8,8),
+    new THREE.MeshBasicMaterial({
+      color:0xffdd44
+    })
+  );
+
+  flash.position.copy(player.position);
+  flash.position.y += 1.9;
+  flash.position.add(forward.multiplyScalar(1.3));
+
+  scene.add(flash);
+
+  setTimeout(()=>{
+    if(flash) {
+      scene.remove(flash);
+      flash=null;
+    }
+  },100);
+}
+
+document.getElementById("fire").addEventListener(
+  "pointerdown",shoot
+);
+
+// ======================================
+// 15. MASUK DAN KELUAR MOBIL
+// ======================================
+
+let inCar = false;
+let currentCar = null;
+
+function nearestCar() {
+
+  let nearest = null;
+  let distance = Infinity;
+
+  cars.forEach(car=>{
+    const d = player.position.distanceTo(car.position);
+
+    if(d<distance) {
+      distance=d;
+      nearest=car;
+    }
+  });
+
+  return distance<5 ? nearest : null;
+}
+
+document.getElementById("enterCar").onclick=()=>{
+
+  if(inCar) return;
+
+  const car = nearestCar();
+
+  if(!car) {
+    document.getElementById("hint").textContent =
+      "Dekati mobil polisi terlebih dahulu!";
+    return;
+  }
+
+  inCar=true;
+  currentCar=car;
+
+  player.visible=false;
+
+  document.getElementById("enterCar").style.display="none";
+  document.getElementById("exitCar").style.display="block";
+  document.getElementById("driveControls").style.display="flex";
+
+  document.getElementById("status").textContent =
+    "MENGENDARAI MOBIL POLISI";
+
+  document.getElementById("hint").textContent =
+    "Gunakan GAS dan REM untuk berkendara";
+};
+
+document.getElementById("exitCar").onclick=()=>{
+
+  if(!inCar) return;
+
+  inCar=false;
+
+  player.position.copy(currentCar.position);
+  player.position.x+=2.8;
+
+  player.visible=true;
+
+  currentCar=null;
+
+  document.getElementById("enterCar").style.display="block";
+  document.getElementById("exitCar").style.display="none";
+  document.getElementById("driveControls").style.display="none";
+
+  document.getElementById("status").textContent =
+    "MODE BERJALAN";
+};
+
+// ======================================
+// 16. KONTROL MOBIL
+// ======================================
+
+let gasPressed=false;
+let brakePressed=false;
+let carSpeed=0;
+
+const gasButton=document.getElementById("gas");
+const brakeButton=document.getElementById("brake");
+
+function holdButton(button,callback) {
+
+  button.addEventListener("pointerdown",e=>{
+    e.preventDefault();
+    callback(true);
+  });
+
+  button.addEventListener("pointerup",()=>{
+    callback(false);
+  });
+
+  button.addEventListener("pointercancel",()=>{
+    callback(false);
+  });
+
+  button.addEventListener("pointerleave",()=>{
+    callback(false);
+  });
+}
+
+holdButton(gasButton,v=>gasPressed=v);
+holdButton(brakeButton,v=>brakePressed=v);
+
+function updateCar(dt) {
+
+  if(!inCar || !currentCar) return;
+
+  if(gasPressed) carSpeed=Math.min(carSpeed+8*dt,20);
+  else if(brakePressed) carSpeed=Math.max(carSpeed-14*dt,-7);
+  else carSpeed*=0.96;
+
+  currentCar.position.z-=carSpeed*dt;
+
+  // Analog untuk belok
+  currentCar.position.x+=joyX*carSpeed*0.4*dt;
+
+  currentCar.position.x=THREE.MathUtils.clamp(
+    currentCar.position.x,-4,45
+  );
+
+  currentCar.rotation.y=0;
+  player.position.copy(currentCar.position);
+}
+
+// ======================================
+// 17. TOMBOL DAN MULAI GAME
+// ======================================
+
+let gameStarted=false;
+
+document.getElementById("startBtn").onclick=async()=>{
+
+  gameStarted=true;
+
+  document.getElementById("startScreen").style.dis
