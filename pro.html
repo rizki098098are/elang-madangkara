@@ -1,193 +1,327 @@
 <!DOCTYPE html>
 <html>
 <head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Pos Polisi</title>
+<title>Game Pos Polisi</title>
 <style>
-body{margin:0;overflow:hidden;font-family:Arial;background:#87ceeb}
-#hud{position:fixed;top:10px;left:10px;color:#fff;font-weight:bold;text-shadow:2px 2px #000;z-index:5}
-#cross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;font-size:24px;z-index:5}
-.btn{position:fixed;z-index:6;border:0;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-weight:bold}
-#shoot{right:25px;bottom:90px;width:85px;height:85px;background:rgba(200,0,0,.65);font-size:15px}
-#swap{right:125px;bottom:35px;width:70px;height:70px;font-size:12px}
-#enter{right:35px;bottom:195px;width:75px;height:75px;background:rgba(0,80,200,.65);font-size:12px;display:none}
-#joy{left:25px;bottom:35px;width:120px;height:120px}
-#stick{left:65px;bottom:75px;width:45px;height:45px;background:rgba(255,255,255,.7)}
+html,body{margin:0;padding:0;overflow:hidden;background:#87ceeb;font-family:Arial;touch-action:none;-webkit-user-select:none;user-select:none}
+#info{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.55);color:#fff;padding:8px 16px;border-radius:20px;font-weight:bold;z-index:5;white-space:nowrap}
+.btn{position:fixed;z-index:6;border:3px solid #fff;color:#fff;font-weight:bold;border-radius:50%;background:rgba(0,0,0,.45)}
+#tembak{right:22px;bottom:92px;width:92px;height:92px;background:rgba(200,0,0,.65);font-size:16px}
+#ganti{right:126px;bottom:28px;width:76px;height:76px;font-size:12px}
+#aksi{right:24px;bottom:196px;width:76px;height:76px;background:rgba(0,90,200,.65);font-size:13px}
+#duduk{right:126px;bottom:116px;width:70px;height:70px;background:rgba(0,140,60,.65);font-size:13px}
+#joy{position:fixed;left:24px;bottom:24px;width:132px;height:132px;border-radius:50%;background:rgba(255,255,255,.22);border:3px solid rgba(255,255,255,.7);z-index:6}
+#stick{position:absolute;left:41px;top:41px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.85)}
+#miring{position:fixed;inset:0;background:#111;color:#fff;z-index:20;display:none;align-items:center;justify-content:center;text-align:center;font-size:26px;font-weight:bold;padding:20px}
+@media (orientation:portrait){#miring{display:flex}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body>
-<div id="hud">AK45 | Peluru ∞</div>
-<div id="cross">+</div>
-<button class="btn" id="joy"></button><button class="btn" id="stick"></button>
-<button class="btn" id="shoot">TEMBAK</button>
-<button class="btn" id="swap">GANTI<br>SENJATA</button>
-<button class="btn" id="enter">MASUK<br>MOBIL</button>
+<div id="miring">Miringin HP lu hen 📱<br>Game ini layar lebar</div>
+<div id="info">AK45 | Peluru ∞</div>
+<div id="joy"><div id="stick"></div></div>
+<button class="btn" id="tembak">TEMBAK</button>
+<button class="btn" id="ganti">GANTI SENJATA</button>
+<button class="btn" id="aksi">MASUK</button>
+<button class="btn" id="duduk">DUDUK</button>
+
 <script>
-var scene=new THREE.Scene();scene.background=new THREE.Color(0x87ceeb);
+// layar lebar
+document.body.addEventListener('touchstart',function sekali(){
+  if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});
+  if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});
+  document.body.removeEventListener('touchstart',sekali);
+});
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x87ceeb);
 scene.fog=new THREE.Fog(0x87ceeb,60,180);
-var camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,500);
-var renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
-scene.add(new THREE.AmbientLight(0xffffff,.75));
-var sun=new THREE.DirectionalLight(0xffffff,.7);sun.position.set(30,50,20);scene.add(sun);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x448844,.95));
+const sun=new THREE.DirectionalLight(0xffffff,.85);
+sun.position.set(30,50,20);sun.castShadow=true;
+sun.shadow.camera.left=-60;sun.shadow.camera.right=60;sun.shadow.camera.top=60;sun.shadow.camera.bottom=-60;
+scene.add(sun);
+
 function box(w,h,d,c,x,y,z,parent){
- var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));
- m.position.set(x,y,z);(parent||scene).add(m);return m;
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));
+  m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;
+  (parent||scene).add(m);return m;
 }
-// tanah + jalan lurus panjang
-box(300,.1,400,0x4a9e3f,0,-.05,0);
-box(14,.12,400,0x2b2b2b,0,.01,0);
-for(var i=-190;i<200;i+=8) box(.35,.14,4,0xffffff,0,.03,i);
-box(.4,.14,400,0xffffff,-6.5,.03,0);box(.4,.14,400,0xffffff,6.5,.03,0);
-// kantor polisi di kiri jalan
-var kantor=new THREE.Group();kantor.position.set(-22,0,0);scene.add(kantor);
-box(24,7,14,0xf2ead8,0,3.5,0,kantor);
-box(26,.6,16,0x8b3a2a,0,7.3,0,kantor);
-box(24,1,14.2,0x144a8a,0,5.6,0,kantor);
-box(4,4.5,.3,0x5a3a22,0,2.25,7.1,kantor);
-for(var i=-9;i<=9;i+=4.5){if(i!==0)box(2.6,2,.2,0x9fd4e8,i,3.6,7.1,kantor);}
-var cv=document.createElement('canvas');cv.width=1024;cv.height=128;
-var g=cv.getContext('2d');g.fillStyle='#144a8a';g.fillRect(0,0,1024,128);
-g.fillStyle='#fff';g.font='bold 72px Arial';g.textAlign='center';
-g.fillText('KANTOR POLISI',512,88);
-var sign=new THREE.Mesh(new THREE.PlaneGeometry(18,2.2),
- new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)}));
-sign.position.set(0,6.2,7.25);kantor.add(sign);
-box(.25,9,.25,0xcccccc,14,4.5,8,kantor);
-box(2.4,1.4,.05,0xff0000,15.3,8.2,8,kantor);
-box(2.4,1.4,.05,0xffffff,15.3,6.8,8,kantor);
-// 7 kawan polisi
-function polisi(x,z){
- var p=new THREE.Group();p.position.set(x,0,z);scene.add(p);
- box(.65,1,.4,0x1c3f77,0,1.15,0,p);
- box(.45,.75,.35,0x16294d,-.18,.38,0,p);box(.45,.75,.35,0x16294d,.18,.38,0,p);
- var head=new THREE.Mesh(new THREE.SphereGeometry(.32,10,10),
-  new THREE.MeshLambertMaterial({color:0xe0ac82}));head.position.y=1.95;p.add(head);
- box(.7,.18,.7,0x12294d,0,2.22,0,p);box(.7,.08,.35,0x111111,0,2.14,.45,p);
- return p;
+function teks(t,w,h){
+  const cv=document.createElement('canvas');cv.width=512;cv.height=128;
+  const g=cv.getContext('2d');g.fillStyle='#123a7a';g.fillRect(0,0,512,128);
+  g.fillStyle='#fff';g.font='bold 52px Arial';g.textAlign='center';g.fillText(t,256,82);
+  return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)}));
 }
-var kawan=[];
-for(var i=0;i<7;i++) kawan.push(polisi(-11+(i%4)*2.2,-6+Math.floor(i/4)*5));
-// mobil polisi
-var mobil=new THREE.Group();mobil.position.set(3.5,0,12);scene.add(mobil);
-box(2.2,.75,4.8,0xffffff,0,.65,0,mobil);
-box(2.25,.35,4.85,0x144a8a,0,.55,0,mobil);
-box(2,.75,2.4,0x222222,0,1.35,-.2,mobil);
-box(.8,.25,.5,0xff2222,-.5,1.9,-.2,mobil);
-box(.8,.25,.5,0x2244ff,.5,1.9,-.2,mobil);
-[[-1,-1.6],[1,-1.6],[-1,1.6],[1,1.6]].forEach(function(w){
- var t=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.3,12),
-  new THREE.MeshLambertMaterial({color:0x111111}));
- t.rotation.z=Math.PI/2;t.position.set(w[0],.42,w[1]);mobil.add(t);
-});
-// pemain + senjata
-var player={x:0,z:22,yaw:Math.PI,pitch:0,inCar:false,speed:0};
-var weapons=[{n:'AK45',len:1.1,c:0x3a2a1a,rate:130},{n:'PISTOL',len:.55,c:0x222222,rate:300},{n:'M7',len:1.35,c:0x2e4a2e,rate:90}];
-var wi=0,gun=new THREE.Group();camera.add(gun);scene.add(camera);
-function buatSenjata(){
- while(gun.children.length)gun.remove(gun.children[0]);
- var w=weapons[wi];
- box(.09,.14,w.len,w.c,0,0,-w.len/2,gun);
- box(.07,.28,.12,0x111111,0,-.18,-.25,gun);
- gun.position.set(.32,-.32,-.55);
- document.getElementById('hud').textContent=w.n+' | Peluru ∞';
+
+// tanah dan jalan aspal lurus
+const tanah=new THREE.Mesh(new THREE.PlaneGeometry(300,300),new THREE.MeshLambertMaterial({color:0x55aa44}));
+tanah.rotation.x=-Math.PI/2;tanah.receiveShadow=true;scene.add(tanah);
+box(12,.08,260,0x333333,10,.04,0);
+for(let z=-120;z<125;z+=8)box(.35,.1,4,0xffffff,10,.09,z);
+box(.3,.1,260,0xffffff,4.4,.09,0);box(.3,.1,260,0xffffff,15.6,.09,0);
+
+// awan dan pohon
+for(let i=0;i<14;i++){
+  const awan=new THREE.Group();
+  box(6,1.4,3,0xffffff,0,0,0,awan);box(4,1.2,2.5,0xffffff,2.5,.5,0,awan);
+  awan.position.set(-70+Math.random()*140,28+Math.random()*10,-100+Math.random()*200);
+  scene.add(awan);
 }
-buatSenjata();
-document.getElementById('swap').onclick=function(){wi=(wi+1)%3;buatSenjata();};
-// nembak
-var lastShot=0,flash=null;
-function tembak(){
- var now=Date.now();if(now-lastShot<weapons[wi].rate)return;lastShot=now;
- gun.position.z=-.42;setTimeout(function(){gun.position.z=-.55;},60);
- var dir=new THREE.Vector3();camera.getWorldDirection(dir);
- var start=camera.position.clone().add(dir.clone().multiplyScalar(2));
- var end=start.clone().add(dir.multiplyScalar(80));
- var geo=new THREE.BufferGeometry().setFromPoints([start,end]);
- var line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xffdd55}));
- scene.add(line);setTimeout(function(){scene.remove(line);},70);
- try{var ac=tembak.ac||(tembak.ac=new(window.AudioContext||window.webkitAudioContext)());
- var o=ac.createOscillator(),gn=ac.createGain();o.type='square';
- o.frequency.setValueAtTime(160,ac.currentTime);
- o.frequency.exponentialRampToValueAtTime(40,ac.currentTime+.09);
- gn.gain.setValueAtTime(.18,ac.currentTime);
- gn.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.1);
- o.connect(gn);gn.connect(ac.destination);o.start();o.stop(ac.currentTime+.1);}catch(e){}
+for(let i=0;i<26;i++){
+  const x=i%2?-24-Math.random()*25:28+Math.random()*25, z=-110+i*9;
+  box(.6,3,.6,0x7a4a21,x,1.5,z);
+  const daun=new THREE.Mesh(new THREE.ConeGeometry(2.2,5,8),new THREE.MeshLambertMaterial({color:0x1e7a2e}));
+  daun.position.set(x,5.5,z);daun.castShadow=true;scene.add(daun);
 }
-var shooting=false,shootBtn=document.getElementById('shoot');
-shootBtn.addEventListener('touchstart',function(e){e.preventDefault();shooting=true;});
-shootBtn.addEventListener('touchend',function(){shooting=false;});
-shootBtn.addEventListener('mousedown',function(){shooting=true;});
-addEventListener('mouseup',function(){shooting=false;});
-// joystick + lihat sekeliling
-var joyX=0,joyY=0,joyId=null,lookId=null,lx=0,ly=0;
-var joy=document.getElementById('joy'),stick=document.getElementById('stick');
-addEventListener('touchstart',function(e){
- for(var i=0;i<e.changedTouches.length;i++){var t=e.changedTouches[i];
-  if(t.clientX<innerWidth/2&&t.clientY>innerHeight/2)joyId=t.identifier;
-  else if(t.target===renderer.domElement){lookId=t.identifier;lx=t.clientX;ly=t.clientY;}}
-},{passive:false});
-addEventListener('touchmove',function(e){e.preventDefault();
- for(var i=0;i<e.changedTouches.length;i++){var t=e.changedTouches[i];
-  if(t.identifier===joyId){
-   joyX=Math.max(-1,Math.min(1,(t.clientX-85)/50));
-   joyY=Math.max(-1,Math.min(1,(t.clientY-(innerHeight-95))/50));
-   stick.style.left=(65+joyX*35)+'px';stick.style.bottom=(75-joyY*35)+'px';
+
+// POS POLISI gede, bisa dimasukin, pintu di depan
+const pos=new THREE.Group();pos.position.set(-14,0,0);scene.add(pos);
+box(18,.3,14,0xcccccc,0,.15,0,pos);                 // lantai
+box(18,6,.5,0xf2f2f2,0,3,-7,pos);                  // belakang
+box(.5,6,14,0xf2f2f2,-9,3,0,pos);                  // kiri
+box(.5,6,14,0xf2f2f2,9,3,0,pos);                   // kanan
+box(7,6,.5,0xf2f2f2,-5.5,3,7,pos);                 // depan kiri
+box(7,6,.5,0xf2f2f2,5.5,3,7,pos);                  // depan kanan, tengah bolong buat pintu
+box(4,1.6,.5,0xf2f2f2,0,5.2,7,pos);                // atas pintu
+box(19,.6,15,0x123a7a,0,6.3,0,pos);                // atap
+box(18,1,.55,0x123a7a,0,1,7.02,pos);
+const papan=teks('POS POLISI',11,2);papan.position.set(0,4.2,7.35);pos.add(papan);
+box(5,1.1,1.6,0x8a5a2b,0,.85,-4,pos);               // meja di dalem
+box(1,1,1,0x222222,-3,.8,-4,pos);box(1,1,1,0x222222,3,.8,-4,pos);
+// bendera
+box(.18,10,.18,0xdddddd,7,5,10,pos);
+box(3,.95,.08,0xff0000,8.6,9.4,10,pos);box(3,.95,.08,0xffffff,8.6,8.45,10,pos);
+
+// kursi di samping pos
+const kursi=new THREE.Group();kursi.position.set(-2.5,0,10);scene.add(kursi);
+box(2.4,.25,1,0x8a5a2b,0,.75,0,kursi);
+box(2.4,1.1,.22,0x8a5a2b,0,1.45,-.45,kursi);
+[[-1,-.35],[1,-.35],[-1,.35],[1,.35]].forEach(p=>box(.18,.75,.18,0x5a3a1a,p[0],.37,p[1],kursi));
+
+// bikin orang polisi
+function polisi(){
+  const g=new THREE.Group();
+  box(.75,1.05,.45,0x1b3a7a,0,1.25,0,g);       // badan
+  box(.55,.55,.55,0xf2c49b,0,2.05,0,g);        // kepala
+  box(.7,.22,.7,0x10295e,0,2.42,0,g);          // topi
+  box(.7,.1,.35,0x10295e,0,2.3,.45,g);
+  const kl=box(.28,.95,.28,0x1b3a7a,-.55,1.3,0,g), kr=box(.28,.95,.28,0x1b3a7a,.55,1.3,0,g);
+  const ll=box(.3,1,.3,0x142c5e,-.22,.5,0,g), lr=box(.3,1,.3,0x142c5e,.22,.5,0,g);
+  g.userData={kl,kr,ll,lr};scene.add(g);return g;
+}
+const anggota=[];
+for(let i=0;i<8;i++){const p=polisi();p.position.set(-8+(i%4)*1.6,0,14+Math.floor(i/4)*1.8);anggota.push(p);}
+
+// bikin mobil
+function mobil(warna,polisiMobil){
+  const g=new THREE.Group();
+  box(2.2,.85,4.6,warna,0,.75,0,g);
+  box(2,.8,2.3,0x222f3a,0,1.5,-.2,g);
+  [[-1.05,1.5],[1.05,1.5],[-1.05,-1.5],[1.05,-1.5]].forEach(p=>{
+    const r=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.3,14),new THREE.MeshLambertMaterial({color:0x111111}));
+    r.rotation.z=Math.PI/2;r.position.set(p[0],.45,p[1]);r.castShadow=true;g.add(r);
+  });
+  box(1.8,.3,.15,0xffffaa,0,.8,2.32,g);
+  if(polisiMobil){
+    box(2.25,.45,4.65,0x123a7a,0,.55,0,g);
+    box(.5,.28,.7,0xff2222,-.45,2.05,-.2,g);
+    box(.5,.28,.7,0x2244ff,.45,2.05,-.2,g);
+    const t=teks('POLISI',2.1,.55);t.position.set(1.13,1.05,0);t.rotation.y=Math.PI/2;g.add(t);
+    const t2=teks('POLISI',2.1,.55);t2.position.set(-1.13,1.05,0);t2.rotation.y=-Math.PI/2;g.add(t2);
   }
-  if(t.identifier===lookId){
-   player.yaw-=(t.clientX-lx)*.005;
-   player.pitch=Math.max(-1,Math.min(1,player.pitch-(t.clientY-ly)*.005));
-   lx=t.clientX;ly=t.clientY;
-  }}
-},{passive:false});
-addEventListener('touchend',function(e){
- for(var i=0;i<e.changedTouches.length;i++){var t=e.changedTouches[i];
-  if(t.identifier===joyId){joyId=null;joyX=0;joyY=0;stick.style.left='65px';stick.style.bottom='75px';}
-  if(t.identifier===lookId)lookId=null;}
-});
-var keys={};
-addEventListener('keydown',function(e){keys[e.key.toLowerCase()]=true;});
-addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false;});
-// masuk / keluar mobil
-var enterBtn=document.getElementById('enter');
-enterBtn.onclick=function(){
- player.inCar=!player.inCar;
- enterBtn.innerHTML=player.inCar?'KELUAR<br>MOBIL':'MASUK<br>MOBIL';
- if(!player.inCar){player.x=mobil.position.x+2.5;player.z=mobil.position.z;}
-};
-function animate(){
- requestAnimationFrame(animate);
- var fwd=-joyY+(keys.w?1:0)-(keys.s?1:0);
- var side=joyX+(keys.d?1:0)-(keys.a?1:0);
- if(player.inCar){
-  player.speed+=fwd*.012;player.speed*=.96;
-  mobil.rotation.y-=side*player.speed*.35;
-  mobil.position.x-=Math.sin(mobil.rotation.y)*player.speed;
-  mobil.position.z-=Math.cos(mobil.rotation.y)*player.speed;
-  camera.position.set(
-   mobil.position.x+Math.sin(mobil.rotation.y)*9,4.5,
-   mobil.position.z+Math.cos(mobil.rotation.y)*9);
-  camera.lookAt(mobil.position.x,1.2,mobil.position.z);
-  gun.visible=false;
- }else{
-  gun.visible=true;
-  var sp=.14;
-  player.x+=(Math.sin(player.yaw)*-fwd+Math.cos(player.yaw)*side)*sp;
-  player.z+=(Math.cos(player.yaw)*-fwd-Math.sin(player.yaw)*side)*sp;
-  camera.position.set(player.x,1.7,player.z);
-  camera.rotation.order='YXZ';
-  camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
-  var d=Math.hypot(player.x-mobil.position.x,player.z-mobil.position.z);
-  enterBtn.style.display=d<5?'block':'none';
- }
- if(shooting&&!player.inCar)tembak();
- kawan.forEach(function(p,i){p.position.y=Math.abs(Math.sin(Date.now()*.002+i))*.05;});
- renderer.render(scene,camera);
+  scene.add(g);return g;
 }
-animate();
-addEventListener('resize',function(){
- camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);
+const mobilPolisi=[mobil(0xffffff,true),mobil(0xffffff,true)];
+mobilPolisi[0].position.set(-1,0,18);mobilPolisi[0].rotation.y=.15;
+mobilPolisi[1].position.set(-1,0,25);mobilPolisi[1].rotation.y=-.1;
+
+// 7 mobil lewat di jalan aspal terus
+const mobilLewat=[];
+const warnaMobil=[0xff4444,0x4488ff,0xffcc22,0xeeeeee,0x33bb66,0xff7722,0xaa55dd];
+for(let i=0;i<7;i++){
+  const m=mobil(warnaMobil[i],false);
+  const arah=i%2?1:-1;
+  m.position.set(arah>0?13:7,0,-105+i*32);
+  m.rotation.y=arah>0?0:Math.PI;
+  m.userData={arah,kecepatan:13+Math.random()*7};
+  mobilLewat.push(m);
+}
+
+// senjata di tangan, nempel kamera
+const senjataGrup=new THREE.Group();camera.add(senjataGrup);scene.add(camera);
+senjataGrup.position.set(.42,-.38,-.85);
+function bikinSenjata(jenis){
+  const g=new THREE.Group();
+  if(jenis==='Pistol'){
+    box(.13,.18,.42,0x222222,0,0,0,g);box(.12,.3,.16,0x333333,0,-.2,.1,g);
+  }else{
+    const panjang=jenis==='M7'?1.25:1.0;
+    box(.15,.22,panjang,0x3a2a18,0,0,0,g);
+    box(.1,.1,.45,0x222222,0,.05,-panjang/2-.2,g);
+    box(.12,.38,.18,0x222222,0,-.28,-.05,g);
+    box(.13,.3,.3,0x5a3a1a,0,-.12,panjang/2-.05,g);
+    if(jenis==='M7')box(.1,.18,.35,0x111111,0,.22,-.1,g);
+  }
+  g.visible=false;senjataGrup.add(g);return g;
+}
+const namaSenjata=['AK45','Pistol','M7'];
+const modelSenjata=namaSenjata.map(bikinSenjata);
+let senjataKe=0;modelSenjata[0].visible=true;
+const info=document.getElementById('info');
+function gantiSenjata(){
+  modelSenjata[senjataKe].visible=false;
+  senjataKe=(senjataKe+1)%3;
+  modelSenjata[senjataKe].visible=true;
+  info.textContent=namaSenjata[senjataKe]+' | Peluru ∞';
+}
+document.getElementById('ganti').addEventListener('touchstart',e=>{e.preventDefault();gantiSenjata();});
+
+// tembak
+let hentak=0;
+const api=box(.28,.28,.28,0xffcc33,0,.05,-1.15,senjataGrup);api.visible=false;
+document.getElementById('tembak').addEventListener('touchstart',e=>{
+  e.preventDefault();hentak=1;api.visible=true;
+  setTimeout(()=>api.visible=false,60);
+  try{
+    const ac=new (window.AudioContext||window.webkitAudioContext)();
+    const o=ac.createOscillator(),g=ac.createGain();
+    o.type='square';o.frequency.setValueAtTime(160,ac.currentTime);
+    o.frequency.exponentialRampToValueAtTime(40,ac.currentTime+.12);
+    g.gain.setValueAtTime(.18,ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.12);
+    o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.13);
+  }catch(err){}
+});
+
+// pemain
+let px=0,pz=18,yaw=Math.PI,pitch=0,tinggi=1.7;
+let naikMobil=null,duduk=false;
+
+// analog, arah bener gak kebalik
+let joyX=0,joyY=0,joyId=null;
+const joy=document.getElementById('joy'),stick=document.getElementById('stick');
+joy.addEventListener('touchstart',e=>{joyId=e.changedTouches[0].identifier;gerakJoy(e);e.preventDefault();},{passive:false});
+addEventListener('touchmove',e=>{
+  for(const t of e.changedTouches){
+    if(t.identifier===joyId)gerakJoy(e,t);
+    else if(t.identifier===lookId){
+      yaw-=(t.clientX-lookX)*.005;
+      pitch-=(t.clientY-lookY)*.004;
+      pitch=Math.max(-1.1,Math.min(1.1,pitch));
+      lookX=t.clientX;lookY=t.clientY;
+    }
+  }
+},{passive:false});
+addEventListener('touchend',e=>{
+  for(const t of e.changedTouches){
+    if(t.identifier===joyId){joyId=null;joyX=0;joyY=0;stick.style.left='41px';stick.style.top='41px';}
+    if(t.identifier===lookId)lookId=null;
+  }
+});
+function gerakJoy(e,t){
+  t=t||e.changedTouches[0];
+  const r=joy.getBoundingClientRect();
+  let dx=t.clientX-(r.left+66),dy=t.clientY-(r.top+66);
+  const d=Math.hypot(dx,dy);if(d>46){dx*=46/d;dy*=46/d;}
+  stick.style.left=(41+dx)+'px';stick.style.top=(41+dy)+'px';
+  joyX=dx/46;joyY=dy/46; // ke atas dy negatif = maju
+}
+// geser layar buat nengok
+let lookId=null,lookX=0,lookY=0;
+renderer.domElement.addEventListener('touchstart',e=>{
+  const t=e.changedTouches[0];lookId=t.identifier;lookX=t.clientX;lookY=t.clientY;
+});
+
+// tombol masuk mobil dan duduk
+const btnAksi=document.getElementById('aksi'),btnDuduk=document.getElementById('duduk');
+btnAksi.addEventListener('touchstart',e=>{
+  e.preventDefault();
+  if(naikMobil){px=naikMobil.position.x+2.4;pz=naikMobil.position.z;naikMobil=null;btnAksi.textContent='MASUK';senjataGrup.visible=true;}
+  else{
+    let dekat=null,jarak=5;
+    mobilPolisi.forEach(m=>{const d=Math.hypot(px-m.position.x,pz-m.position.z);if(d<jarak){jarak=d;dekat=m;}});
+    if(dekat){naikMobil=dekat;duduk=false;btnDuduk.textContent='DUDUK';btnAksi.textContent='KELUAR';senjataGrup.visible=false;}
+    else info.textContent='Deketin mobil polisi dulu hen';
+  }
+});
+btnDuduk.addEventListener('touchstart',e=>{
+  e.preventDefault();
+  if(duduk){duduk=false;btnDuduk.textContent='DUDUK';pz=kursi.position.z+1.6;}
+  else if(Math.hypot(px-kursi.position.x,pz-kursi.position.z)<4){
+    duduk=true;px=kursi.position.x;pz=kursi.position.z;btnDuduk.textContent='BERDIR';
+  }else info.textContent='Deketin kursi dulu hen';
+});
+
+let waktu=performance.now(),langkah=0;
+function loop(){
+  requestAnimationFrame(loop);
+  const skrg=performance.now(),dt=Math.min(.05,(skrg-waktu)/1000);waktu=skrg;
+
+  if(naikMobil){
+    // nyetir: analog atas maju, bawah mundur, kiri kanan belok
+    naikMobil.rotation.y-=joyX*dt*1.6*(joyY<0?1:-1);
+    const maju=-joyY*14*dt;
+    naikMobil.position.x+=Math.sin(naikMobil.rotation.y)*maju;
+    naikMobil.position.z+=Math.cos(naikMobil.rotation.y)*maju;
+    px=naikMobil.position.x;pz=naikMobil.position.z;
+    yaw=naikMobil.rotation.y+Math.PI;
+    camera.position.set(px-Math.sin(naikMobil.rotation.y)*8,4.2,pz-Math.cos(naikMobil.rotation.y)*8);
+    camera.lookAt(px,1.4,pz);
+  }else{
+    if(!duduk&&(joyX||joyY)){
+      // maju = arah hadap, mundur = kebalikannya, gak kebalik lagi
+      const s=Math.sin(yaw),c=Math.cos(yaw),kecepatan=7*dt;
+      px+=(-s*-joyY + c*joyX)*kecepatan;
+      pz+=(-c*-joyY - s*joyX)*kecepatan;
+      langkah+=dt*9;
+    }
+    tinggi+=(((duduk)?1.15:1.7)-tinggi)*dt*8;
+    camera.position.set(px,tinggi,pz);
+    camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+  }
+
+  // 8 anggota ngikutin berbaris di belakang
+  anggota.forEach((p,i)=>{
+    const belakang=2.6+Math.floor(i/2)*1.7, samping=(i%2? .85:-.85);
+    const tx=px+Math.sin(yaw)*belakang+Math.cos(yaw)*samping;
+    const tz=pz+Math.cos(yaw)*belakang-Math.sin(yaw)*samping;
+    const dx=tx-p.position.x,dz=tz-p.position.z,d=Math.hypot(dx,dz);
+    if(d>.15){
+      p.position.x+=dx*dt*2.6;p.position.z+=dz*dt*2.6;
+      p.rotation.y=Math.atan2(dx,dz);
+      const ayun=Math.sin(langkah*1.4+i)*Math.min(1,d)*.65;
+      p.userData.kl.rotation.x=ayun;p.userData.kr.rotation.x=-ayun;
+      p.userData.ll.rotation.x=-ayun;p.userData.lr.rotation.x=ayun;
+      p.position.y=Math.abs(Math.sin(langkah*1.4+i))*.07;
+    }
+  });
+
+  // 7 mobil lewat terus
+  mobilLewat.forEach(m=>{
+    m.position.z+=m.userData.arah*m.userData.kecepatan*dt;
+    if(m.position.z>125)m.position.z=-125;
+    if(m.position.z<-125)m.position.z=125;
+  });
+
+  hentak*=.82;
+  senjataGrup.position.z=-.85+hentak*.13;
+  senjataGrup.position.y=-.38+hentak*.05;
+  renderer.render(scene,camera);
+}
+loop();
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
 });
 </script>
 </body>
