@@ -308,6 +308,16 @@ scene.add(polisiPemain);
 
 // Atur lokasi karakter di dunia game
 polisiPemain.position.set(0, 0, 7);
-         
+ const tombolMain = document.createElement('div');
+tombolMain.textContent = '▶ MAIN';
+tombolMain.style.cssText = 'position:fixed;inset:0;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;font-size:32px;z-index:9999';
+document.body.appendChild(tombolMain);
+tombolMain.onclick = async () => {
+  try {
+    await document.documentElement.requestFullscreen();
+    await screen.orientation.lock('landscape');
+  } catch(e) {}
+  tombolMain.remove();
+};       
 </script>
 </body></html>
