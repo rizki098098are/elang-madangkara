@@ -1021,13 +1021,73 @@ function updateCar(dt) {
 }
 
 // ======================================
-// 17. TOMBOL DAN MULAI GAME
+// 17. TOMBOL MULAI GAME
 // ======================================
 
-let gameStarted=false;
+let gameStarted = false;
 
-document.getElementById("startBtn").onclick=async()=>{
+const startScreen = document.getElementById("startScreen");
+const startBtn = document.getElementById("startBtn");
 
-  gameStarted=true;
+startBtn.addEventListener("click", function(e) {
+  e.preventDefault();
 
-  document.getElementById("startScreen").style.dis
+  if (gameStarted) return;
+
+  gameStarted = true;
+
+  // Hilangkan halaman pembuka
+  startScreen.style.display = "none";
+
+  // Tampilkan kontrol game
+  document.getElementById("hud").style.display = "block";
+
+  // Atur posisi kamera awal
+  camera.position.set(0, 5, 14);
+  camera.lookAt(player.position);
+
+  document.getElementById("hint").textContent =
+    "Gunakan analog untuk berjalan";
+
+  document.getElementById("status").textContent =
+    "MODE BERJALAN";
+});
+
+// ======================================
+// 18. UKURAN LAYAR
+// ======================================
+
+window.addEventListener("resize", function() {
+
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+
+  renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+  );
+});
+
+// ======================================
+// 19. LOOP GAME 3D
+// ======================================
+
+const clock = new THREE.Clock();
+
+function animate() {
+
+  requestAnimationFrame(animate);
+
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  if (gameStarted) {
+    updatePlayer(dt);
+    updateCar(dt);
+    updateCamera();
+  }
+
+  renderer.render(scene, camera);
+}
+
+animate();
+  
