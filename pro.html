@@ -415,6 +415,69 @@ function gerakPolisi(){
   mobilPatroli.rotation.y=a+Math.PI/2;
 }
 gerakPolisi();
+  // ===== UPGRADE 2: ILANGIN PENGIKUT + TOMBOL DEKET AJA + TANGAN KOSONG =====
+(function(){
+  const pemain = window.player || window.pemain || window.karakter || camera;
+  const tombol = [...document.querySelectorAll('button,div')];
+  const cariTombol = kata => tombol.find(e=>e.children.length===0 && e.textContent.trim().toUpperCase().includes(kata));
+  const btnDuduk = cariTombol('DUDUK');
+  const btnMobil = cariTombol('MASUK') || cariTombol('KELUAR');
+  const btnGanti = cariTombol('GANTI');
+  const btnTembak = cariTombol('TEMBAK');
+
+  // cari posisi kursi (warna coklat) sama mobil (warna kuning) di dunia
+  function cariWarna(cek){
+    let hasil=null;
+    scene.traverse(o=>{
+      if(o.isMesh && o.material && o.material.color && cek(o.material.color)){
+        hasil=new THREE.Vector3(); o.getWorldPosition(hasil);
+      }
+    });
+    return hasil;
+  }
+  const posKursi = cariWarna(c=>c.r>.5&&c.r<.9&&c.g>.25&&c.g<.55&&c.b<.3);
+  const posMobil = cariWarna(c=>c.r>.8&&c.g>.7&&c.b<.3);
+
+  // label nama senjata di atas
+  const label=document.createElement('div');
+  label.style.cssText='position:fixed;top:70px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.55);color:#fff;padding:6px 16px;border-radius:20px;font-family:sans-serif;font-weight:bold;z-index:999;pointer-events:none';
+  document.body.appendChild(label);
+  const daftar=['tangan','pistol','m7','ak47'];
+  const nama={tangan:'✋ Tangan Kosong',pistol:'🔫 Pistol',m7:'🔫 M7',ak47:'🔫 AK47'};
+  let idx=3; senjataSkrg='ak47'; label.textContent=nama.ak47;
+
+  if(btnGanti) btnGanti.addEventListener('click',()=>{
+    idx=(idx+1)%daftar.length;
+    senjataSkrg=daftar[idx];
+    label.textContent=nama[senjataSkrg];
+    // tangan kosong = senjata di tangan diumpetin
+    [camera,pemain].forEach(p=>{ if(p) p.children.forEach(c=>{ if(c.isGroup||c.isMesh) c.visible = senjataSkrg!=='tangan'; }); });
+  },true);
+
+  // tangan kosong pencet tembak = gak ada suara dor
+  if(btnTembak) btnTembak.addEventListener('pointerdown',e=>{
+    if(senjataSkrg==='tangan') e.stopImmediatePropagation();
+  },true);
+
+  function cekTerus(){
+    requestAnimationFrame(cekTerus);
+    const pp=new THREE.Vector3(); pemain.getWorldPosition(pp);
+
+    // 1. ilangin polisi pengikut: grup orang yang nempel deket lu terus
+    scene.children.forEach(o=>{
+      if(o.isGroup && o!==pemain && o!==mobilPatroli && o!==jalan1 && o!==jalan2 && o.children.length>=4){
+        const d=o.position.distanceTo(pp);
+        if(d<4) o.visible=false;
+      }
+    });
+
+    // 3. tombol duduk cuma kalo deket kursi
+    if(btnDuduk && posKursi) btnDuduk.style.display = pp.distanceTo(posKursi)<4 ? '' : 'none';
+    // 4. tombol mobil cuma kalo deket mobil
+    if(btnMobil && posMobil) btnMobil.style.display = pp.distanceTo(posMobil)<5 ? '' : 'none';
+  }
+  cekTerus();
+})();
 </script>
 </body>
 </html>
